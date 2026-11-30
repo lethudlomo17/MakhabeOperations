@@ -1,0 +1,93 @@
+﻿@model IEnumerable<MakhabeOperations.Models.Job>
+@{
+    ViewData["Title"] = "Funeral Jobs";
+    var month = ViewBag.Month as string;
+    var status = ViewBag.Status as string;
+    var statuses = new[] { "Scheduled", "In Progress", "Completed", "Cancelled" };
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h2 class="mb-0">Funeral Jobs</h2>
+    <a class="btn btn-primary" asp-action="Create">New job</a>
+</div>
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="alert alert-success">@ok</div>
+}
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto"><input type="month" name="month" value="@month" class="form-control" /></div>
+    <div class="col-auto">
+        <select name="status" class="form-select">
+            <option value="">All statuses</option>
+            @foreach (var s in statuses)
+            {
+                <option value="@s" selected="@(s == status)">@s</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-outline-secondary">Filter</button>
+        <a asp-action="Index" class="btn btn-link">Clear</a>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="card p-3"><div class="text-muted">Jobs</div><div class="fs-3 fw-bold">@Model.Count()</div></div></div>
+    <div class="col-md-4"><div class="card p-3"><div class="text-muted">Decoration fees</div><div class="fs-3 fw-bold">R @Model.Sum(j => j.DecorationFee).ToString("N2")</div></div></div>
+    <div class="col-md-4"><div class="card p-3"><div class="text-muted">Distance driven</div><div class="fs-3 fw-bold">@Model.Sum(j => j.Trips.Sum(t => t.DistanceTravelled)).ToString("N0") km</div></div></div>
+</div>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">No jobs found. Choose New job to add one.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Reference</th>
+                    <th>Parlour</th>
+                    <th>Location</th>
+                    <th>Setup</th>
+                    <th>Type</th>
+                    <th class="text-end">Fee</th>
+                    <th class="text-end">Trips</th>
+                    <th class="text-end">km</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var j in Model)
+                {
+                    var badge = j.Status switch
+                    {
+                        "Completed" => "bg-success",
+                        "In Progress" => "bg-primary",
+                        "Cancelled" => "bg-secondary",
+                        _ => "bg-warning text-dark"
+                    };
+                    <tr>
+                        <td><strong>@j.JobReference</strong></td>
+                        <td>@j.FuneralParlour</td>
+                        <td>@j.Location</td>
+                        <td>@j.SetupDate.ToString("dd MMM yyyy")</td>
+                        <td>@j.DecorationType</td>
+                        <td class="text-end">R @j.DecorationFee.ToString("N2")</td>
+                        <td class="text-end">@j.Trips.Count</td>
+                        <td class="text-end">@j.Trips.Sum(t => t.DistanceTravelled).ToString("N0")</td>
+                        <td><span class="badge @badge">@j.Status</span></td>
+                        <td class="text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@j.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            <a asp-controller="Trips" asp-action="Create" asp-route-jobId="@j.Id" class="btn btn-sm btn-outline-primary">Add trip</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

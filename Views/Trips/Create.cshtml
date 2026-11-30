@@ -1,0 +1,100 @@
+﻿@model MakhabeOperations.Models.Trip
+@{
+    ViewData["Title"] = "Record trip";
+    var vehicles = (List<MakhabeOperations.Models.Vehicle>)ViewBag.Vehicles;
+    var jobs = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Jobs;
+    var types = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(new[] { "Outbound", "Return", "Collection", "Other" });
+    var isManager = User.IsInRole("Manager");
+}
+
+<h2 class="mb-3">Record trip</h2>
+
+<div class="row">
+    <div class="col-lg-7">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="JobId" class="form-label"></label>
+                <select asp-for="JobId" asp-items="jobs" class="form-select"><option value="">Choose a job</option></select>
+                <span asp-validation-for="JobId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="VehicleId" class="form-label"></label>
+                <select asp-for="VehicleId" class="form-select" id="vehicle">
+                    <option value="">Choose a vehicle</option>
+                    @foreach (var v in vehicles)
+                    {
+                        <option value="@v.Id" data-odo="@v.CurrentOdometer.ToString("0", System.Globalization.CultureInfo.InvariantCulture)">@v.VehicleName (@v.RegistrationNumber), last reading @v.CurrentOdometer.ToString("N0") km</option>
+                    }
+                </select>
+                <span asp-validation-for="VehicleId" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="DriverName" class="form-label"></label>
+                    <input asp-for="DriverName" class="form-control" readonly="@(!isManager)" />
+                    <span asp-validation-for="DriverName" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="TripType" class="form-label"></label>
+                    <select asp-for="TripType" asp-items="types" class="form-select"></select>
+                    <span asp-validation-for="TripType" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="TripDate" class="form-label"></label>
+                <input asp-for="TripDate" type="date" class="form-control" />
+                <span asp-validation-for="TripDate" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="StartingOdometer" class="form-label"></label>
+                    <input asp-for="StartingOdometer" type="number" step="1" min="0" class="form-control" id="start" />
+                    <span asp-validation-for="StartingOdometer" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="EndingOdometer" class="form-label"></label>
+                    <input asp-for="EndingOdometer" type="number" step="1" min="0" class="form-control" id="end" />
+                    <span asp-validation-for="EndingOdometer" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="alert alert-info" id="preview"></div>
+
+            <button type="submit" class="btn btn-primary">Save trip</button>
+            <a asp-action="Index" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const veh = document.getElementById('vehicle');
+        const s = document.getElementById('start');
+        const e = document.getElementById('end');
+        const out = document.getElementById('preview');
+        const rate = @Model.RatePerKm.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        function calc() {
+            const d = (parseFloat(e.value) || 0) - (parseFloat(s.value) || 0);
+            out.textContent = d > 0
+                ? 'Distance ' + d.toFixed(0) + ' km, charge R ' + (d * rate).toFixed(2)
+                : 'The ending reading must be higher than the starting reading.';
+        }
+
+        veh.addEventListener('change', () => {
+            const o = veh.selectedOptions[0].dataset.odo;
+            if (o) { s.value = o; }
+            calc();
+        });
+        s.addEventListener('input', calc);
+        e.addEventListener('input', calc);
+        calc();
+    </script>
+}

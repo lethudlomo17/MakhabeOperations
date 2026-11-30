@@ -1,0 +1,95 @@
+﻿@model MakhabeOperations.Models.Job
+@{
+    var statuses = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(new[] { "Scheduled", "In Progress", "Completed", "Cancelled" });
+    var drivers = ViewBag.Drivers as List<string> ?? new List<string>();
+    var decorators = ViewBag.Decorators as List<string> ?? new List<string>();
+    var chosen = (Model.AssignedDecorators ?? string.Empty)
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="JobReference" class="form-label"></label>
+        <input asp-for="JobReference" class="form-control" />
+        <span asp-validation-for="JobReference" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="FuneralParlour" class="form-label"></label>
+        <input asp-for="FuneralParlour" class="form-control" />
+        <span asp-validation-for="FuneralParlour" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Location" class="form-label"></label>
+    <input asp-for="Location" class="form-control" />
+    <span asp-validation-for="Location" class="text-danger"></span>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="SetupDate" class="form-label"></label>
+        <input asp-for="SetupDate" type="date" class="form-control" />
+        <span asp-validation-for="SetupDate" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="CollectionDate" class="form-label"></label>
+        <input asp-for="CollectionDate" type="date" class="form-control" />
+        <span asp-validation-for="CollectionDate" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="DecorationType" class="form-label"></label>
+        <input asp-for="DecorationType" class="form-control" placeholder="e.g. Tent and flowers" />
+        <span asp-validation-for="DecorationType" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="DecorationFee" class="form-label"></label>
+        <input asp-for="DecorationFee" type="number" step="1" min="0" class="form-control" />
+        <span asp-validation-for="DecorationFee" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="AssignedDriver" class="form-label"></label>
+        <select asp-for="AssignedDriver" class="form-select">
+            <option value="">Not assigned</option>
+            @foreach (var d in drivers)
+            {
+                <option value="@d">@d</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label class="form-label">Decorators</label>
+        <select name="decorators" multiple size="4" class="form-select">
+            @foreach (var d in decorators)
+            {
+                <option value="@d" selected="@(chosen.Contains(d, StringComparer.OrdinalIgnoreCase))">@d</option>
+            }
+        </select>
+        <div class="form-text">Hold Ctrl to pick more than one.</div>
+    </div>
+</div>
+
+@if (!drivers.Any() || !decorators.Any())
+{
+    <div class="alert alert-info">
+        To assign people, first create accounts on the Users page: Driver accounts for drivers and Employee accounts for decorators.
+    </div>
+}
+
+<div class="mb-3">
+    <label asp-for="Status" class="form-label"></label>
+    <select asp-for="Status" asp-items="statuses" class="form-select"></select>
+    <span asp-validation-for="Status" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Notes" class="form-label"></label>
+    <textarea asp-for="Notes" class="form-control" rows="3" placeholder="No personal family details"></textarea>
+    <span asp-validation-for="Notes" class="text-danger"></span>
+</div>

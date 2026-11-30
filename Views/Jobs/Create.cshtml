@@ -1,0 +1,21 @@
+﻿@model MakhabeOperations.Models.Job
+@{
+    ViewData["Title"] = "New job";
+}
+
+<h2 class="mb-3">New job</h2>
+
+<div class="row">
+    <div class="col-lg-7">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <partial name="_JobForm" model="Model" />
+            <button type="submit" class="btn btn-primary">Create job</button>
+            <a asp-action="Index" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,103 @@
+﻿@model List<MakhabeOperations.Models.Job>
+@{
+    ViewData["Title"] = "New invoice";
+    var parlours = (List<string>)ViewBag.Parlours;
+    var parlour = ViewBag.Parlour as string;
+    var month = ViewBag.Month as string;
+    var totalFees = Model.Sum(j => j.DecorationFee);
+    var totalTransport = Model.Sum(j => j.Trips.Sum(t => t.TransportationCharge));
+}
+
+<h2 class="mb-3">New invoice</h2>
+
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-warning">@err</div>
+}
+
+<form method="get" class="row g-2 mb-4">
+    <div class="col-md-4">
+        <label class="form-label">Funeral parlour</label>
+        <select name="parlour" class="form-select">
+            <option value="">Choose a parlour</option>
+            @foreach (var p in parlours)
+            {
+                <option value="@p" selected="@(p == parlour)">@p</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Billing month</label>
+        <input type="month" name="month" value="@month" class="form-control" />
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+        <button class="btn btn-outline-primary">Review jobs</button>
+        <a asp-action="Index" class="btn btn-link">Cancel</a>
+    </div>
+</form>
+
+@if (string.IsNullOrEmpty(parlour))
+{
+    <p class="text-muted">Choose a parlour and a month, then press Review jobs.</p>
+}
+else if (!Model.Any())
+{
+    <div class="alert alert-info">
+        No completed, un-invoiced jobs for @parlour in @month. A job only appears here once its status is
+        <strong>Completed</strong> on the Funeral Jobs page.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Job</th>
+                    <th>Location</th>
+                    <th>Setup</th>
+                    <th class="text-end">Trips</th>
+                    <th class="text-end">km</th>
+                    <th class="text-end">Decoration</th>
+                    <th class="text-end">Transport</th>
+                    <th class="text-end">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var j in Model)
+                {
+                    var transport = j.Trips.Sum(t => t.TransportationCharge);
+                    <tr>
+                        <td><strong>@j.JobReference</strong></td>
+                        <td>@j.Location</td>
+                        <td>@j.SetupDate.ToString("dd MMM yyyy")</td>
+                        <td class="text-end">@j.Trips.Count</td>
+                        <td class="text-end">@j.Trips.Sum(t => t.DistanceTravelled).ToString("N0")</td>
+                        <td class="text-end">R @j.DecorationFee.ToString("N2")</td>
+                        <td class="text-end">R @transport.ToString("N2")</td>
+                        <td class="text-end">R @((j.DecorationFee + transport).ToString("N2"))</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="fw-bold">
+                    <td colspan="5">Total</td>
+                    <td class="text-end">R @totalFees.ToString("N2")</td>
+                    <td class="text-end">R @totalTransport.ToString("N2")</td>
+                    <td class="text-end">R @((totalFees + totalTransport).ToString("N2"))</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    @if (Model.Any(j => !j.Trips.Any()))
+    {
+        <div class="alert alert-warning">Some jobs have no recorded trips, so they have no transportation charge.</div>
+    }
+
+    <form asp-action="Generate" method="post">
+        <input type="hidden" name="parlour" value="@parlour" />
+        <input type="hidden" name="month" value="@month" />
+        <button type="submit" class="btn btn-primary">Create invoice</button>
+    </form>
+}

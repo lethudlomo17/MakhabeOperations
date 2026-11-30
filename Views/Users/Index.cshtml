@@ -1,0 +1,56 @@
+﻿@model List<MakhabeOperations.Controllers.UserRow>
+@{
+    ViewData["Title"] = "Users";
+    var roles = (string[])ViewBag.Roles;
+    var myId = ViewBag.MyId as string;
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h2 class="mb-0">Users</h2>
+    <a class="btn btn-primary" asp-action="Create">New account</a>
+</div>
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="alert alert-info">@ok</div>
+}
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr><th>Email</th><th style="width:220px">Role</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var u in Model)
+            {
+                var isMe = u.Id == myId;
+                <tr>
+                    <td>@u.Email @if (isMe) {
+                    <span class="badge bg-secondary">You</span>
+                }
+</td>
+                <td>
+                    <form asp-action="SetRole" method="post">
+                        <input type="hidden" name="id" value="@u.Id" />
+                        <select name="role" class="form-select form-select-sm" disabled="@isMe" onchange="this.form.submit()">
+                            @foreach (var r in roles)
+                            {
+                                <option value="@r" selected="@(r == u.Role)">@r</option>
+                            }
+                        </select>
+                    </form>
+                </td>
+                <td>
+                    @if (!isMe)
+                    {
+                        <form asp-action="Delete" method="post" onsubmit="return confirm('Delete this account?');">
+                            <input type="hidden" name="id" value="@u.Id" />
+                            <button class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+                        }
+        </tbody>
+    </table>
+</div>

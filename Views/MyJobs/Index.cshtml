@@ -1,0 +1,83 @@
+﻿@model List<MakhabeOperations.Models.Job>
+@{
+    ViewData["Title"] = "My Jobs";
+    var me = User.Identity!.Name!;
+    var isDriverRole = User.IsInRole("Driver");
+
+    bool IsDrv(MakhabeOperations.Models.Job j) =>
+        string.Equals(j.AssignedDriver, me, StringComparison.OrdinalIgnoreCase);
+
+    bool IsDec(MakhabeOperations.Models.Job j) =>
+        (j.AssignedDecorators ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Contains(me, StringComparer.OrdinalIgnoreCase);
+}
+
+<h2 class="mb-3">My Jobs</h2>
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="alert alert-success">@ok</div>
+}
+
+@if (!Model.Any())
+{
+    <p class="text-muted">No jobs are assigned to you yet. Your manager will assign jobs to you.</p>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var j in Model)
+        {
+            var badge = j.Status switch
+            {
+                "Completed" => "bg-success",
+                "In Progress" => "bg-primary",
+                _ => "bg-warning text-dark"
+            };
+            var roles = new List<string>();
+            if (IsDrv(j)) roles.Add("Driver");
+            if (IsDec(j)) roles.Add("Decorator");
+
+            <div class="col-md-6">
+                <div class="card h-100 p-3">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <h5 class="mb-1">@j.JobReference</h5>
+                        <span class="badge @badge">@j.Status</span>
+                    </div>
+
+                    <div class="text-muted mb-2">
+                        @j.SetupDate.ToString("dddd, dd MMM yyyy")
+                        @if (j.CollectionDate != null)
+                        {
+                            <text> · collect @j.CollectionDate.Value.ToString("dd MMM")</text>
+                        }
+                    </div>
+
+                    <div><strong>@j.Location</strong></div>
+                    <div>@j.DecorationType · @j.FuneralParlour</div>
+
+                    <div class="small text-muted mt-2">
+                        Driver: @(string.IsNullOrEmpty(j.AssignedDriver) ? "Not assigned" : j.AssignedDriver)<br />
+                        Decorators: @(string.IsNullOrEmpty(j.AssignedDecorators) ? "Not assigned" : j.AssignedDecorators.Replace(",", ", "))
+                    </div>
+
+                    <div class="mt-2">Your role: <strong>@string.Join(" and ", roles)</strong></div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        @if (isDriverRole && IsDrv(j) && j.Status != "Completed")
+                        {
+                            <a asp-controller="Trips" asp-action="Create" asp-route-jobId="@j.Id" class="btn btn-sm btn-primary">Record trip</a>
+                        }
+                        @if (IsDec(j) && (j.Status == "Scheduled" || j.Status == "In Progress"))
+                        {
+                            <form asp-action="Complete" asp-route-id="@j.Id" method="post" onsubmit="return confirm('Confirm this job is complete?');">
+                                <button class="btn btn-sm btn-success">Confirm job complete</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

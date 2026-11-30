@@ -1,0 +1,85 @@
+﻿@model IEnumerable<MakhabeOperations.Models.Trip>
+@{
+    ViewData["Title"] = "Trip Management";
+    var month = ViewBag.Month as string;
+    var totalKm = Model.Sum(t => t.DistanceTravelled);
+    var totalCharge = Model.Sum(t => t.TransportationCharge);
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h2 class="mb-0">Trip Management</h2>
+    <a class="btn btn-primary" asp-action="Create">Record trip</a>
+</div>
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="alert alert-success">@ok</div>
+}
+@if (TempData["Warning"] is string warn)
+{
+    <div class="alert alert-warning">@warn</div>
+}
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto"><input type="month" name="month" value="@month" class="form-control" /></div>
+    <div class="col-auto">
+        <button class="btn btn-outline-secondary">Filter</button>
+        <a asp-action="Index" class="btn btn-link">Clear</a>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="card p-3"><div class="text-muted">Trips</div><div class="fs-3 fw-bold">@Model.Count()</div></div></div>
+    <div class="col-md-4"><div class="card p-3"><div class="text-muted">Distance</div><div class="fs-3 fw-bold">@totalKm.ToString("N0") km</div></div></div>
+    <div class="col-md-4"><div class="card p-3"><div class="text-muted">Transportation charge</div><div class="fs-3 fw-bold">R @totalCharge.ToString("N2")</div></div></div>
+</div>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">No trips recorded yet. Choose Record trip to add the first one.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Job</th>
+                    <th>Vehicle</th>
+                    <th>Driver</th>
+                    <th>Type</th>
+                    <th class="text-end">Start</th>
+                    <th class="text-end">End</th>
+                    <th class="text-end">Distance</th>
+                    <th class="text-end">Charge</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model)
+                {
+                    <tr>
+                        <td>@t.TripDate.ToString("dd MMM yyyy")</td>
+                        <td>@t.Job?.JobReference</td>
+                        <td>@t.Vehicle?.VehicleName<br /><small class="text-muted">@t.Vehicle?.RegistrationNumber</small></td>
+                        <td>@t.DriverName</td>
+                        <td>@t.TripType</td>
+                        <td class="text-end">@t.StartingOdometer.ToString("N0")</td>
+                        <td class="text-end">@t.EndingOdometer.ToString("N0")</td>
+                        <td class="text-end">@t.DistanceTravelled.ToString("N0") km</td>
+                        <td class="text-end">R @t.TransportationCharge.ToString("N2")</td>
+                        <td>
+                            @if (User.IsInRole("Manager"))
+                            {
+                                <form asp-action="Delete" asp-route-id="@t.Id" method="post" onsubmit="return confirm('Delete this trip?');">
+                                    <button class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
